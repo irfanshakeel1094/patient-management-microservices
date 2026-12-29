@@ -10,7 +10,9 @@ The system consists of five microservices and an API Gateway.
 
 ### Architecture Diagram
 
-![Patient Management Microservices Architecture](ADD_ARCHITECTURE_DIAGRAM_IMAGE_HERE)
+### Architecture Diagram
+
+![Patient Management Microservices Architecture](./Architecture-diagram.png)
 
 ### Microservices
 
