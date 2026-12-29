@@ -1,0 +1,4 @@
+interface:
+  display_name: "Patient Management AWS"
+  short_description: "Plan and operate Patient Management on AWS with Terraform"
+  default_prompt: "Use $patient-management-aws to assess deployment readiness and plan the next safe Terraform change."

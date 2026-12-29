@@ -1,344 +1,405 @@
-# Patient Management System
+# Patient Management System – Microservices Architecture
 
-A microservices-based Patient Management System built using **Java, Spring Boot, Spring Cloud, PostgreSQL, Docker, and JWT Authentication**. The project focuses on designing scalable backend services, implementing secure REST APIs, service-to-service communication, containerization, and cloud-ready deployment.
+A distributed Patient Management System built using **Java, Spring Boot, Spring Cloud, PostgreSQL, Apache Kafka, gRPC, Protocol Buffers, and Docker**.
 
-> **Project Status:** Under Development 🚧
+The project demonstrates how independent microservices communicate through synchronous REST/gRPC calls and asynchronous event-driven messaging.
 
----
+## Architecture Overview
 
-## Overview
+The system consists of five microservices and an API Gateway.
 
-The Patient Management System is a backend-focused application designed around a microservices architecture. It separates core business functionalities into independent services to improve modularity, maintainability, scalability, and deployment flexibility.
+### Architecture Diagram
 
-The system uses an API Gateway as the central entry point for client requests, an authentication service for identity and access management, and dedicated services for patient-related operations.
+![Patient Management Microservices Architecture](ADD_ARCHITECTURE_DIAGRAM_IMAGE_HERE)
 
-The project also explores distributed system concepts such as service communication, database isolation, container orchestration, integration testing, and cloud deployment.
+### Microservices
 
-## Architecture
+| Service | Port | Responsibility |
+|---|---:|---|
+| API Gateway | 4004 | Central entry point and request routing |
+| Patient Service | 4000 | Patient management and CRUD operations |
+| Auth Service | 4005 | Authentication and JWT validation |
+| Billing Service | 4001 / 9001 | Billing operations through REST and gRPC |
+| Analytics Service | 4002 | Consumes and processes patient events |
+| Kafka | 9092 / 9094 | Event streaming and message delivery |
+| Kafbat UI | 8080 | Kafka monitoring and topic inspection |
 
-```text
-                     CLIENT
-                        |
-                        v
-              +-------------------+
-              |    API Gateway    |
-              |    Port: 4004     |
-              +-------------------+
-                        |
-          +-------------+-------------+
-          |                           |
-          v                           v
-  +----------------+         +----------------+
-  |  Auth Service  |         | Patient Service|
-  |   Port: 4005  |         |   Port: 4000   |
-  +----------------+         +----------------+
-          |                           |
-          v                           v
-  +----------------+         +----------------+
-  |  Auth Database |         | Patient Database|
-  |  PostgreSQL    |         |   PostgreSQL   |
-  +----------------+         +----------------+
-
-             Additional Services
-                       |
-          +------------+------------+
-          |                         |
-          v                         v
-  +----------------+       +----------------+
-  | Billing Service|       |Analytics Service|
-  +----------------+       +----------------+
-
-          Inter-service communication
-          and asynchronous messaging
-```
-
-*Architecture is subject to change as additional services and integrations are implemented.*
+*Ports listed are the project's configured service ports; some services are accessible only within the Docker network.*
 
 ## Technology Stack
 
-| Category | Technologies |
-|---|---|
-| Programming Language | Java |
-| Backend Framework | Spring Boot |
-| Microservices | Spring Cloud |
-| API Gateway | Spring Cloud Gateway |
-| Security | Spring Security, JWT |
-| Database | PostgreSQL |
-| ORM | Spring Data JPA, Hibernate |
-| Containerization | Docker |
-| Container Orchestration | Docker Compose |
-| Inter-service Communication | REST API, gRPC |
-| Messaging | Apache Kafka (integration in progress) |
-| Testing | JUnit 5, Mockito, REST Assured |
-| Build Tool | Maven |
-| Cloud Platform | AWS (deployment learning and preparation) |
-| Version Control | Git, GitHub |
+**Backend**
+- Java 21
+- Spring Boot
+- Spring Cloud
+- Spring Web
+- Spring Security
+- Spring Data JPA
 
-## Microservices
+**Communication**
+- REST APIs
+- gRPC
+- Protocol Buffers
+- Apache Kafka
+- Spring Kafka
+
+**Database**
+- PostgreSQL
+
+**Security**
+- JWT Authentication
+- Spring Security
+
+**Infrastructure and Tools**
+- Docker
+- Docker Networking
+- Kafbat Kafka UI
+- Postman
+- Maven
+
+## System Architecture and Communication
+
+The project uses different communication patterns depending on the requirement.
 
 ### 1. API Gateway
 
-Acts as the single entry point for incoming client requests.
+The API Gateway acts as the single entry point for incoming client requests.
 
 Responsibilities:
-- Centralized request routing.
-- Forward requests to appropriate microservices.
-- Integration with authentication and authorization.
-- Centralized API entry point.
-- Service-to-service routing.
+- Routes requests to the appropriate microservice.
+- Centralizes API access.
+- Integrates with the authentication flow.
 
-**Port:** `4004`
+Client requests are sent through:
 
-### 2. Auth Service
+`http://localhost:4004`
 
-Responsible for authentication and identity-related operations.
+### 2. Authentication Service
+
+The Auth Service handles user authentication and JWT-based security.
 
 Responsibilities:
-- User authentication.
-- Login and credential validation.
-- JWT token generation.
-- Token-based authentication.
-- Security integration with downstream services.
-
-**Port:** `4005` (internal Docker network)
+- User login.
+- JWT generation.
+- Token validation.
+- Authentication support for protected endpoints.
 
 ### 3. Patient Service
 
-Responsible for patient-related business operations.
+The Patient Service manages patient information.
 
 Responsibilities:
-- Patient management.
-- Patient data persistence.
-- REST API development.
-- Database integration using Spring Data JPA.
-- Authentication-protected endpoints.
-- Communication with other backend services.
+- Create patients.
+- Retrieve patient records.
+- Update patient information.
+- Delete patient records.
+- Publish patient-related events to Kafka.
 
-**Port:** `4000`
+Patient information is stored in PostgreSQL.
 
-### 4. Billing Service
+### 4. Billing Service – gRPC Communication
 
-Dedicated service for billing-related functionality.
+The Billing Service exposes a gRPC service for billing account operations.
 
-The project includes a gRPC-based communication integration between the Patient Service and Billing Service.
+The Patient Management system includes a gRPC contract:
 
-### 5. Analytics Service
+**Service:** `BillingService`
 
-An additional service for analytics-related functionality within the microservices architecture.
+**RPC:** `CreateBillingAccount`
 
-*Billing and Analytics functionality is being developed and integrated.*
+Request:
+- patientId
+- name
+- email
 
-## Database Architecture
+Response:
+- accountId
+- status
 
-The application uses PostgreSQL with separate databases for individual services.
+The gRPC server is available at:
 
-| Service | Database |
-|---|---|
-| Auth Service | PostgreSQL |
-| Patient Service | PostgreSQL |
+`localhost:9001`
 
-Database-per-service design helps maintain service independence and prevents direct database coupling between microservices.
+This demonstrates strongly typed, synchronous communication using Protocol Buffers.
 
-## Security
+### 5. Kafka – Event-Driven Communication
 
-Security is an important part of the system architecture.
+Apache Kafka handles asynchronous event messaging.
 
-Current security implementation and integration areas include:
+When a patient event is published, it is sent to the Kafka topic:
 
-- Spring Security.
-- JWT-based authentication.
-- Login and credential validation.
-- Protected REST endpoints.
-- Authentication through the API Gateway.
-- Internal service communication.
+`patient-events`
 
-The objective is to ensure that only authenticated and authorized requests can access protected resources.
+The Patient Service acts as the producer.
 
-## Docker & Containerization
+The Analytics Service acts as the consumer.
 
-Each microservice is packaged as a Docker container to provide consistent execution across development and deployment environments.
+The event contains:
+- Patient ID
+- Patient name
+- Patient email
+- Event type
 
-Docker Compose is used to manage multiple application services and their dependencies.
+Example event:
 
-Key concepts explored:
-- Docker images and containers.
-- Multi-container application deployment.
-- Docker networks.
-- Container-to-container communication.
-- Environment-based configuration.
-- PostgreSQL containerization.
-- Persistent database volumes.
-- Service health and availability.
-
-### Running the Project
-
-**Prerequisites**
-
-- Java 21 or compatible project-supported JDK.
-- Maven.
-- Docker Desktop.
-- Git.
-
-**1. Clone the repository**
-
-```bash
-git clone <YOUR_REPOSITORY_URL>
+```text
+patientId: "7230237e-bae5-411d-8395-7c583ec4f6e5"
+name: "Rajesh"
+email: "rajesh@example.com"
+event_type: "PATIENT_CREATED"
 ```
 
-```bash
-cd patient-management-service
+The project uses Protocol Buffers for structured event representation.
+
+### 6. Analytics Service
+
+The Analytics Service subscribes to the `patient-events` Kafka topic.
+
+Consumer group:
+
+`analytics-service`
+
+Responsibilities:
+- Consume patient events.
+- Parse incoming event messages.
+- Extract patient information.
+- Log the received event details.
+
+This demonstrates asynchronous communication between independent microservices.
+
+## REST API Documentation
+
+All patient and authentication requests can be routed through the API Gateway.
+
+### Authentication
+
+**Login**
+
+```http
+POST /auth/login
 ```
 
-**2. Configure environment variables**
+Full URL:
 
-Create the required environment configuration for database credentials, JWT settings, and service connections.
+`http://localhost:4004/auth/login`
 
-Do not commit real credentials or secret keys to GitHub.
+Example request:
 
-**3. Start the infrastructure**
-
-If your repository contains a Docker Compose configuration:
-
-```bash
-docker compose up -d
+```json
+{
+  "email": "testuser@test.com",
+  "password": "password123"
+}
 ```
 
-**4. Check running containers**
+Expected result: Authentication response containing a JWT token.
 
-```bash
+### Patient APIs
+
+All patient endpoints below use:
+
+`http://localhost:4004`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/patients` | Create a patient |
+| GET | `/api/patients` | Retrieve patients |
+| PUT | `/api/patients/{id}` | Update a patient |
+| DELETE | `/api/patients/{id}` | Delete a patient |
+
+Protected requests require:
+
+```http
+Authorization: Bearer YOUR_JWT_TOKEN
+```
+
+Example patient creation request:
+
+```json
+{
+  "name": "Rajesh",
+  "email": "rajesh@example.com",
+  "address": "Chennai",
+  "dateOfBirth": "2000-01-15",
+  "registeredDate": "2026-12-29"
+}
+```
+
+*Use the actual request DTO fields and date formats configured in the project.*
+
+## gRPC API
+
+**Server:** `localhost:9001`
+
+**Service:** `BillingService`
+
+**Method:** `CreateBillingAccount`
+
+Proto definition:
+
+```text
+billing-service/src/main/proto/billing_service.proto
+```
+
+Example request:
+
+```json
+{
+  "patientId": "7230237e-bae5-411d-8395-7c583ec4f6e5",
+  "name": "Rajesh",
+  "email": "rajesh@example.com"
+}
+```
+
+Example response:
+
+```json
+{
+  "accountId": "12345",
+  "status": "ACTIVE"
+}
+```
+
+## Kafka Monitoring
+
+The project uses Kafbat UI to inspect Kafka topics and messages.
+
+**Kafbat UI:**
+
+`http://localhost:8080`
+
+To inspect patient events:
+
+1. Open Kafbat UI.
+2. Select the `local` Kafka cluster.
+3. Navigate to Topics.
+4. Open `patient-events`.
+5. Inspect published messages, partitions, offsets, and timestamps.
+
+### Analytics Consumer Verification
+
+Check Analytics Service logs:
+
+```powershell
+docker logs analytics-service --tail 100
+```
+
+Expected log information:
+
+```text
+Received PatientEvent from Kafka
+
+Patient ID: <patient-id>
+Patient Name: Rajesh
+Patient Email: rajesh@example.com
+Event Type: PATIENT_CREATED
+```
+
+## Docker Setup
+
+The project runs its microservices and supporting infrastructure in Docker containers.
+
+### Check Running Containers
+
+```powershell
 docker ps
 ```
 
-**5. Stop the containers**
+### Build Individual Service Images
 
-```bash
-docker compose down
+Run from the project root:
+
+```powershell
+docker build -t patient-service:latest .\patient-service
+
+docker build -t analytics-service:latest .\analytics-service
 ```
 
-*The exact startup procedure depends on the Docker Compose configuration in the repository.*
+Build other service images using their respective Dockerfiles when needed.
+
+### View Service Logs
+
+```powershell
+docker logs api-gateway --tail 100
+
+docker logs auth-service --tail 100
+
+docker logs patient-service --tail 100
+
+docker logs billing-service --tail 100
+
+docker logs analytics-service --tail 100
+
+docker logs kafka --tail 100
+```
+
+### Docker Network
+
+The services communicate through the existing Docker network:
+
+`internal`
+
+For container-to-container Kafka communication, the bootstrap address is:
+
+```text
+kafka:9092
+```
 
 ## Testing
 
-Testing is used to verify service functionality, API behavior, and integration between components.
+The following integration paths have been exercised:
 
-Technologies and testing approaches:
-
-- JUnit 5 – Unit testing.
-- Mockito – Mocking dependencies.
-- REST Assured – API and integration testing.
-- Spring Boot Test – Spring application testing.
-- Integration testing – Verifying communication between services.
-
-Example testing command:
-
-```bash
-./mvnw test
-```
-
-On Windows:
-
-```powershell
-.\mvnw.cmd test
-```
-
-## AWS Deployment Roadmap
-
-The project is being prepared to explore cloud-based deployment using AWS.
-
-Planned deployment architecture:
-
-| AWS Service | Purpose |
+| Test | Verification |
 |---|---|
-| Amazon ECR | Store Docker images |
-| Amazon ECS | Container orchestration |
-| AWS Fargate | Serverless container execution |
-| Amazon VPC | Network isolation |
-| Application Load Balancer | Distribute incoming traffic |
-| Amazon RDS | Managed PostgreSQL database |
-| Amazon CloudWatch | Logs and monitoring |
-| AWS Secrets Manager | Secure credential management |
+| Authentication | JWT generation through Postman |
+| Patient CRUD | REST requests through API Gateway |
+| Billing | gRPC request and response |
+| Kafka Producer | Patient event publication |
+| Kafka Consumer | Analytics event consumption |
+| Kafka Monitoring | Kafbat UI |
 
-The deployment objective is to move the containerized microservices from a local Docker environment to a scalable AWS infrastructure.
+### End-to-End Event Verification
+
+1. Authenticate through the API Gateway.
+2. Create a patient using the Patient API.
+3. Capture the returned patient ID.
+4. Open Kafbat UI and inspect `patient-events`.
+5. Verify the event contains the same patient ID.
+6. Inspect Analytics Service logs.
+7. Verify that Analytics consumed and parsed the same event.
 
 ## Key Concepts Demonstrated
 
-This project is designed to demonstrate practical backend engineering concepts:
-
-- Microservices architecture.
-- RESTful API development.
-- API Gateway pattern.
-- JWT authentication and authorization.
-- Spring Security.
-- Database-per-service architecture.
-- PostgreSQL integration.
-- Docker containerization.
-- Inter-service communication using REST and gRPC.
-- Event-driven architecture and messaging concepts.
-- Unit and integration testing.
-- Distributed application deployment.
-- AWS cloud infrastructure fundamentals.
-
-## Project Structure
-
-The exact structure may evolve as the project grows.
-
-```text
-patient-management-service/
-│
-├── api-gateway/
-│   ├── src/
-│   └── pom.xml
-│
-├── auth-service/
-│   ├── src/
-│   └── pom.xml
-│
-├── patient-service/
-│   ├── src/
-│   └── pom.xml
-│
-├── billing-service/
-│   ├── src/
-│   └── pom.xml
-│
-├── analytics-service/
-│   ├── src/
-│   └── pom.xml
-│
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── README.md
-```
+- Microservices architecture
+- API Gateway pattern
+- JWT authentication
+- RESTful API development
+- Synchronous service communication using gRPC
+- Asynchronous communication using Apache Kafka
+- Event-driven architecture
+- Protocol Buffers
+- Kafka producers and consumers
+- Consumer groups and message offsets
+- PostgreSQL integration
+- Docker containerization and networking
 
 ## Future Improvements
 
-- Complete integration of all microservices.
-- Implement robust service discovery.
-- Improve centralized authentication and authorization.
-- Complete Kafka-based asynchronous communication.
-- Add distributed tracing and centralized observability.
-- Implement health checks and resilience mechanisms.
-- Add automated CI/CD pipelines using GitHub Actions.
-- Deploy services using Amazon ECS with AWS Fargate.
-- Integrate managed PostgreSQL using Amazon RDS.
-- Implement production-ready monitoring and logging.
-
-## Learning Objectives
-
-The primary objective of this project is to gain practical experience in designing, developing, testing, containerizing, and deploying distributed backend applications using the Spring Boot ecosystem.
-
-It serves as a hands-on exploration of how independently developed services communicate, share responsibilities, handle authentication, and operate together as a distributed application.
-
----
+- Add centralized distributed tracing.
+- Introduce service discovery and centralized configuration.
+- Add comprehensive integration and unit tests.
+- Implement persistent analytics storage and reporting APIs.
+- Improve observability using metrics and dashboards.
+- Add automated CI/CD pipelines.
 
 ## Author
 
-**Irfan**
+**Shakeel Irfan A R**
 
-- GitHub: [irfanshakeel1094](https://github.com/irfanshakeel1094)
-- Portfolio: [irfan.dev](https://portfolio-gamma-nine-33.vercel.app/)
+Java Backend Developer | Microservices | Distributed Systems
+
+GitHub: [irfanshakeel1094](https://github.com/irfanshakeel1094)
 
 ---
 
-*Built with Java, Spring Boot, and a focus on scalable backend engineering.*
+*Built to explore practical microservices architecture, distributed communication, and event-driven backend development.*
